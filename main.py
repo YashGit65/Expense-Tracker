@@ -14,8 +14,7 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
 @mcp.tool()
-def add_expense(date: str, amount: float, category: str, subcategory: str = "", note: str = ""):
-    """Add a new expense entry to Supabase."""
+async def add_expense(date: str, amount: float, category: str, subcategory: str = "", note: str = ""):
     data = {
         "date": date,
         "amount": float(amount),
@@ -33,8 +32,7 @@ def add_expense(date: str, amount: float, category: str, subcategory: str = "", 
 
 
 @mcp.tool()
-def list_expenses(start_date: str, end_date: str):
-    """List expense entries within an inclusive date range."""
+async def list_expenses(start_date: str, end_date: str):
     res = (
         supabase.table("expenses")
         .select("id,date,amount,category,subcategory,note")
@@ -47,11 +45,7 @@ def list_expenses(start_date: str, end_date: str):
 
 
 @mcp.tool()
-def summarize(start_date: str, end_date: str, category: str = None):
-    """
-    Summarize expenses by category within an inclusive date range.
-    (Done client-side because Supabase REST doesn't support easy GROUP BY directly)
-    """
+async def summarize(start_date: str, end_date: str, category: str = None):
     query = (
         supabase.table("expenses")
         .select("category,amount")
@@ -67,12 +61,9 @@ def summarize(start_date: str, end_date: str, category: str = None):
 
     totals = {}
     for r in rows:
-        cat = r["category"]
-        amt = float(r["amount"])
-        totals[cat] = totals.get(cat, 0) + amt
+        totals[r["category"]] = totals.get(r["category"], 0) + float(r["amount"])
 
-    output = [{"category": k, "total_amount": v} for k, v in sorted(totals.items())]
-    return output
+    return [{"category": k, "total_amount": v} for k, v in sorted(totals.items())]
 
 
 if __name__ == "__main__":
